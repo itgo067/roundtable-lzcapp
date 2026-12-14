@@ -22,7 +22,6 @@ application:
             hooks:
               fileSystemAccess: true
               fileInput: true
-
 services:
   postgres:
     image: registry.lazycat.cloud/u34886459/library/postgres:9bc900198fb98168
@@ -40,7 +39,6 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
-
   searxng:
     image: registry.lazycat.cloud/u34886459/searxng/searxng:179c6c83c6683ab1
     environment:
@@ -80,10 +78,9 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
-
   api:
-    # upstream: ghcr.io/itgo067/roundtable-api:1.0.3
-    image: registry.lazycat.cloud/u34886459/mint13/roundtable-api:1.0.3
+    # upstream: ghcr.io/itgo067/roundtable-api:1.0.4
+    image: registry.lazycat.cloud/u34886459/itgo067/roundtable-api:141741ea2b9f6459
     depends_on:
       - postgres
       - searxng
@@ -120,10 +117,9 @@ services:
       timeout: 5s
       retries: 10
       start_period: 120s
-
   web:
-    # upstream: ghcr.io/itgo067/roundtable-web:1.0.3
-    image: registry.lazycat.cloud/u34886459/mint13/roundtable-web:1.0.3
+    # upstream: ghcr.io/itgo067/roundtable-web:1.0.4
+    image: registry.lazycat.cloud/u34886459/itgo067/roundtable-web:32ce4f8b297e3a9d
     depends_on:
       - api
     healthcheck:
