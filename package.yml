@@ -1,5 +1,5 @@
 package: cloud.lazycat.app.roundtable
-version: 1.0.2
+version: 1.0.3
 name: Roundtable
 description: Multi-provider AI chat workspace with model routing, council deliberation, usage analytics, encrypted provider keys, and web search.
 author: Roundtable contributors
