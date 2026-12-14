@@ -1,0 +1,21 @@
+package: cloud.lazycat.app.roundtable
+version: 1.0.2
+name: Roundtable
+description: Multi-provider AI chat workspace with model routing, council deliberation, usage analytics, encrypted provider keys, and web search.
+author: Roundtable contributors
+license: AGPL-3.0
+homepage: https://github.com/wonder-red/roundtable
+min_os_version: 1.5.0
+unsupported_platforms:
+  - ios
+  - android
+permissions:
+  required:
+    - net.internet
+locales:
+  zh-CN:
+    name: Roundtable
+    description: 多供应商 AI 聊天工作台，支持模型路由、Council 多模型审议、用量统计、加密密钥保存和网页搜索。
+  en-US:
+    name: Roundtable
+    description: Multi-provider AI chat workspace with model routing, council deliberation, usage analytics, encrypted provider keys, and web search.

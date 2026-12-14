@@ -1,0 +1,42 @@
+version: 1
+
+project:
+  root: .
+  build_config: lzc-build.yml
+  package_file: package.yml
+  output: dist/roundtable.lpk
+  target_arch: amd64
+
+update:
+  strategy: publish
+  allow_downgrade: false
+  version_source:
+    type: image
+    image: api
+
+build:
+  run_buildscript: false
+
+images:
+  - id: api
+    target: service
+    service: api
+    source: ghcr.io/itgo067/roundtable-api
+    channel: stable
+    tag_regex: '^\d+\.\d+\.\d+$'
+    delivery:
+      mode: lazycat
+  - id: web
+    target: service
+    service: web
+    source: ghcr.io/itgo067/roundtable-web
+    channel: stable
+    tag_regex: '^\d+\.\d+\.\d+$'
+    delivery:
+      mode: lazycat
+
+stores:
+  official:
+    enabled: true
+    create_if_missing: true
+    skip_if_version_exists: true

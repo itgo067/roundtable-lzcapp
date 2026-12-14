@@ -1,0 +1,138 @@
+application:
+  subdomain: roundtable
+  multi_instance: false
+  background_task: false
+  oidc_redirect_path: /api/auth/lazycat/oidc/callback
+  routes:
+    - /=http://web:80/
+  upstreams:
+    - location: /api
+      backend: http://api:4000
+  injects:
+    - id: open-save-chooser
+      on: browser
+      when:
+        - /*
+      do:
+        - src: file:///lzcapp/pkg/content/lazycat-injects/lzc-file-chooser-inject.js
+          params:
+            diskRoot: /_lzc/files/home
+            fallbackMime: application/octet-stream
+            locale: zh-CN
+            hooks:
+              fileSystemAccess: true
+              fileInput: true
+
+services:
+  postgres:
+    image: registry.lazycat.cloud/u34886459/library/postgres:9bc900198fb98168
+    environment:
+      - POSTGRES_USER=roundtable
+      - POSTGRES_PASSWORD={{ index .U "postgres_password" }}
+      - POSTGRES_DB=roundtable
+    binds:
+      - /lzcapp/var/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U roundtable -d roundtable
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  searxng:
+    image: registry.lazycat.cloud/u34886459/searxng/searxng:179c6c83c6683ab1
+    environment:
+      - SEARXNG_BIND_ADDRESS=0.0.0.0
+      - SEARXNG_PORT=8080
+      - SEARXNG_SECRET={{ index .U "searxng_secret" }}
+    binds:
+      - /lzcapp/var/searxng/cache:/var/cache/searxng
+      - /lzcapp/var/searxng/config:/etc/searxng
+    setup_script: |
+      SETTINGS_VERSION=2026-06-22-lazycat-search-v1
+      SETTINGS_VERSION_FILE=/etc/searxng/.roundtable-settings-version
+      SETTINGS_BACKUP=/etc/searxng/settings.yml.before-roundtable-20260622
+      mkdir -p /etc/searxng /var/cache/searxng
+      if [ ! -f /etc/searxng/settings.yml ]; then
+        cp /lzcapp/pkg/content/searxng/settings.yml /etc/searxng/settings.yml
+        printf '%s\n' "$SETTINGS_VERSION" > "$SETTINGS_VERSION_FILE"
+      elif [ ! -f "$SETTINGS_VERSION_FILE" ]; then
+        if [ ! -f "$SETTINGS_BACKUP" ]; then
+          cp /etc/searxng/settings.yml "$SETTINGS_BACKUP"
+        fi
+        cp /lzcapp/pkg/content/searxng/settings.yml /etc/searxng/settings.yml
+        printf '%s\n' "$SETTINGS_VERSION" > "$SETTINGS_VERSION_FILE"
+      elif [ "$(cat "$SETTINGS_VERSION_FILE")" != "$SETTINGS_VERSION" ]; then
+        cp /lzcapp/pkg/content/searxng/settings.yml /etc/searxng/settings.yml
+        printf '%s\n' "$SETTINGS_VERSION" > "$SETTINGS_VERSION_FILE"
+      fi
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -qO-
+        - '--header=X-Forwarded-For: 127.0.0.1'
+        - '--header=X-Real-IP: 127.0.0.1'
+        - http://127.0.0.1:8080/healthz
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  api:
+    # upstream: ghcr.io/itgo067/roundtable-api:1.0.3
+    image: registry.lazycat.cloud/u34886459/mint13/roundtable-api:1.0.3
+    depends_on:
+      - postgres
+      - searxng
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - TRUST_PROXY=1
+      - LAZYCAT_AUTH_ENABLED=true
+      - LAZYCAT_AUTH_OIDC_CLIENT_ID=${LAZYCAT_AUTH_OIDC_CLIENT_ID}
+      - LAZYCAT_AUTH_OIDC_CLIENT_SECRET=${LAZYCAT_AUTH_OIDC_CLIENT_SECRET}
+      - LAZYCAT_AUTH_OIDC_AUTH_URI=${LAZYCAT_AUTH_OIDC_AUTH_URI}
+      - LAZYCAT_AUTH_OIDC_TOKEN_URI=${LAZYCAT_AUTH_OIDC_TOKEN_URI}
+      - LAZYCAT_AUTH_OIDC_USERINFO_URI=${LAZYCAT_AUTH_OIDC_USERINFO_URI}
+      - LAZYCAT_AUTH_OIDC_ISSUER_URI=${LAZYCAT_AUTH_OIDC_ISSUER_URI}
+      - WEB_URL=https://${LAZYCAT_APP_DOMAIN}
+      - FRONTEND_URL=https://${LAZYCAT_APP_DOMAIN}
+      - REFRESH_COOKIE_PATH=/api/auth
+      - DATABASE_URL=postgresql://roundtable:{{ index .U "postgres_password" }}@postgres:5432/roundtable?schema=public
+      - JWT_SECRET={{ index .U "jwt_secret" }}
+      - ENCRYPTION_SECRET={{ index .U "encryption_secret" }}
+      - ENCRYPTION_SALT={{ index .U "encryption_salt" }}
+      - ADMIN_EMAILS=
+      - GOOGLE_CLIENT_ID=
+      - GITHUB_CLIENT_ID=
+      - GITHUB_CLIENT_SECRET=
+      - SEARXNG_URL=http://searxng:8080
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:4000/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  web:
+    # upstream: ghcr.io/itgo067/roundtable-web:1.0.3
+    image: registry.lazycat.cloud/u34886459/mint13/roundtable-web:1.0.3
+    depends_on:
+      - api
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -qO-
+        - http://127.0.0.1/health
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s

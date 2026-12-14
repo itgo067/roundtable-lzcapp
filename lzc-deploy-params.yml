@@ -1,0 +1,26 @@
+params:
+  - id: postgres_password
+    type: secret
+    name: PostgreSQL 密码
+    description: Roundtable 数据库用户密码。首次安装会自动生成，升级时请保持不变。
+    default_value: '$random(len=32)'
+  - id: jwt_secret
+    type: secret
+    name: JWT 签名密钥
+    description: 用于签发 Roundtable 登录令牌，至少 32 个字符。
+    default_value: '$random(len=64)'
+  - id: encryption_secret
+    type: secret
+    name: 凭据加密密钥
+    description: 用于加密用户保存的模型供应商 API Key，至少 32 个字符。
+    default_value: '$random(len=64)'
+  - id: encryption_salt
+    type: secret
+    name: 凭据加密盐
+    description: 用于派生加密密钥，至少 16 个字符。
+    default_value: '$random(len=32)'
+  - id: searxng_secret
+    type: secret
+    name: SearXNG 密钥
+    description: SearXNG 服务内部密钥。
+    default_value: '$random(len=32)'
